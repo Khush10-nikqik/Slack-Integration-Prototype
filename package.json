@@ -9,7 +9,19 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^7.3.7",
+    "@mui/material": "^7.3.7",
+    "@mui/x-date-pickers": "^8.27.0",
+    "axios": "^1.13.4",
+    "bcryptjs": "^3.0.3",
+    "dayjs": "^1.11.19",
+    "groq": "^5.7.0",
+    "mongodb": "^7.0.0",
+    "mongoose": "^9.1.5",
     "next": "16.1.6",
+    "node-cron": "^4.2.1",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
