@@ -5,6 +5,7 @@ import User from "../../../lib/models/user";
 import Task from "../../../lib/models/task";
 import { sendSlackDM } from "../../../lib/slack";
 import { generateSlackMessage } from "../../../lib/groq";
+import { broadcastTaskUpdate } from "./realtime";
 
 
 export default async function handler(req, res) {
@@ -195,6 +196,31 @@ export default async function handler(req, res) {
             console.error("Slack notify failed:", err.message);
         }
 
+        // 🚀 Broadcast real-time update to dashboard
+        try {
+            const taskData = {
+                id: task._id,
+                taskId: task.taskId,
+                title: task.title,
+                description: task.description,
+                status: task.status,
+                priority: task.priority,
+                fromDate: task.fromDate,
+                dueDate: task.dueDate,
+                assigneeId: task.assigneeId,
+                assignedBy: task.assignedBy,
+                tenantId: task.tenantId,
+                workspaceId: task.workspaceId,
+                createdAt: task.createdAt,
+                assigneeName: assigneeExists.name,
+                assignedByName: assignerExists.name
+            };
+
+            broadcastTaskUpdate(taskData, 'created');
+            console.log("📡 Real-time update broadcasted for task:", task.taskId);
+        } catch (err) {
+            console.error("Real-time broadcast failed:", err.message);
+        }
 
         return res.status(201).json({
             success: true,

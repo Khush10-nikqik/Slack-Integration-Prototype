@@ -5,7 +5,7 @@ const SlackConnectButton = ({ workspaceId, isConnected, slackWorkspaceName }) =>
     // Build OAuth URL
     const oauthUrl = new URL('https://slack.com/oauth/v2/authorize');
     oauthUrl.searchParams.append('client_id', process.env.NEXT_PUBLIC_SLACK_CLIENT_ID);
-    oauthUrl.searchParams.append('scope', 'chat:write im:write users:read channels:read team:read users:read.email');
+    oauthUrl.searchParams.append('scope', 'commands,chat:write,users:read,team:read,users:read.email,mpim:write,im:write');
     oauthUrl.searchParams.append('redirect_uri', `${process.env.NEXT_PUBLIC_BASE_URL}/api/slack/oauth/callback`);
     oauthUrl.searchParams.append('state', workspaceId); // Pass workspaceId as state
     
@@ -83,10 +83,9 @@ const SlackConnectButton = ({ workspaceId, isConnected, slackWorkspaceName }) =>
         gap: '8px'
       }}
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M0 0h24v24H0z" fill="none"/>
-        <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.527 2.527 0 0 1 8.834 24a2.527 2.527 0 0 1-2.521-2.522v-6.313zM8.834 6.313a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 1.27a2.527 2.527 0 0 1 2.521 2.522v2.52H8.834zM8.834 7.585a2.527 2.527 0 0 1 2.521 2.521 2.527 2.527 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 10.106a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 10.106a2.528 2.528 0 0 1 2.522-2.521 2.527 2.527 0 0 1 2.52 2.521 2.527 2.527 0 0 1-2.52 2.521h-2.522v-2.521zM17.685 10.106a2.528 2.528 0 0 1-2.522 2.521 2.527 2.527 0 0 1-2.52-2.521V3.792a2.527 2.527 0 0 1 2.52-2.521 2.528 2.528 0 0 1 2.522 2.521v6.314zM15.165 18.956a2.528 2.528 0 0 1 2.52 2.522 2.528 2.528 0 0 1-2.52 2.521 2.527 2.527 0 0 1-2.521-2.521v-2.522h2.521zM15.165 17.685a2.527 2.527 0 0 1-2.521-2.522 2.528 2.528 0 0 1 2.521-2.52h6.313a2.528 2.528 0 0 1 2.522 2.52 2.527 2.527 0 0 1-2.522 2.522h-6.313z"/>
-      </svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#00a651" style={{ marginRight: '6px' }}>
+  <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
+</svg>
       Connect to Slack
     </button>
   );
