@@ -50,6 +50,7 @@ export default async function handler(req, res) {
         // Link the Slack user ID
         await User.findByIdAndUpdate(user._id, {
             slackUserId: user_id,
+            slackWorkspaceId: team_id,
             slackEmail: user_email
         });
 

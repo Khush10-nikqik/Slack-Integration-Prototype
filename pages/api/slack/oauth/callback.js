@@ -47,6 +47,7 @@ export default async function handler(req, res) {
     const workspace = await Workspace.findByIdAndUpdate(
       state, // state contains workspaceId
       {
+        name: slackWorkspaceName, // Update with actual workspace name
         slack: {
           isConnected: true,
           botToken: access_token,

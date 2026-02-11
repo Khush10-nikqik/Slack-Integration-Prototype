@@ -222,6 +222,33 @@ export default async function handler(req, res) {
             console.error("Real-time broadcast failed:", err.message);
         }
 
+        // Send Slack notifications for task creation
+        try {
+            const Workspace = (await import('../../../lib/models/workspace.js')).default;
+            const { sendSlackDM } = (await import('../../../lib/slack.js'));
+            
+            const workspace = await Workspace.findById(workspaceId).select('slack.botToken slack.isConnected');
+            
+            if (workspace?.slack?.isConnected && workspace?.slack?.botToken) {
+                const assignerName = assignerExists.name || 'Someone';
+                const assigneeName = assigneeExists.name || 'Unknown';
+                
+                // Notify assigner about task creation
+                if (assignerExists.email) {
+                    const assignerMessage = `🎉 Hi ${assignerName},\n\nYou've successfully created a new task:\n\n*Task:* ${task.title}\n*Assigned to:* ${assigneeName}\n*Priority:* ${task.priority}\n*Status:* ${task.status}\n*Due:* ${task.dueDate || 'No due date'}\n\n_View the task in your dashboard for more details._`;
+                    await sendSlackDM(workspace.slack.botToken, assignerExists.email, assignerMessage);
+                }
+                
+                // Notify assignee about new task assignment
+                if (assigneeExists.email && assigneeExists.email !== assignerExists.email) {
+                    const assigneeMessage = `🆕 Hi ${assigneeName},\n\nYou've been assigned a new task:\n\n*Task:* ${task.title}\n*Assigned by:* ${assignerName}\n*Priority:* ${task.priority}\n*Status:* ${task.status}\n*Due:* ${task.dueDate || 'No due date'}\n\n_View the task in your dashboard for more details._`;
+                    await sendSlackDM(workspace.slack.botToken, assigneeExists.email, assigneeMessage);
+                }
+            }
+        } catch (err) {
+            console.error("Slack notification failed:", err.message);
+        }
+
         return res.status(201).json({
             success: true,
             task: {

@@ -48,8 +48,6 @@ export default function UserDashboard() {
   const [userId, setUserId] = useState("");
   const [userName, setUserName] = useState("");
   const [tasks, setTasks] = useState([]);
-  const [realtimeEnabled, setRealtimeEnabled] = useState(false);
-  const [newTaskNotification, setNewTaskNotification] = useState("");
   const [taskStats, setTaskStats] = useState({
     total: 0,
     completed: 0,
@@ -90,61 +88,8 @@ export default function UserDashboard() {
     setUserName(storedUserName);
 
     loadTasks(storedTenantId, storedWorkspaceId, storedUserId);
-    
-    // 🚀 Start real-time connection
-    if (storedTenantId && storedWorkspaceId && storedUserId) {
-      connectRealtime(storedTenantId, storedWorkspaceId, storedUserId);
-    }
   }, []);
 
-  // 🚀 Real-time connection function
-  function connectRealtime(tId, wId, uId) {
-    if (typeof window === "undefined") return;
-
-    try {
-      const eventSource = new EventSource(
-        `/api/tasks/realtime?tenantId=${tId}&workspaceId=${wId}&userId=${uId}`
-      );
-
-      eventSource.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          console.log("📡 Real-time update received:", data);
-
-          if (data.type === 'task_update' && data.action === 'created') {
-            // Show notification
-            setNewTaskNotification(`🎉 New task created: #${data.task.taskId} - ${data.task.title}`);
-            
-            // Reload tasks to get the latest data
-            loadTasks(tId, wId, uId);
-            
-            // Clear notification after 5 seconds
-            setTimeout(() => setNewTaskNotification(""), 5000);
-          }
-        } catch (error) {
-          console.error("❌ Error parsing real-time update:", error);
-        }
-      };
-
-      eventSource.onerror = (error) => {
-        console.error("❌ Real-time connection error:", error);
-        setRealtimeEnabled(false);
-      };
-
-      eventSource.onopen = () => {
-        console.log("✅ Real-time connection established");
-        setRealtimeEnabled(true);
-      };
-
-      // Cleanup on unmount
-      return () => {
-        eventSource.close();
-      };
-    } catch (error) {
-      console.error("❌ Failed to establish real-time connection:", error);
-      setRealtimeEnabled(false);
-    }
-  }
 
   function calculateTaskStats(taskList) {
     const now = new Date();
@@ -331,25 +276,6 @@ export default function UserDashboard() {
             {error}
           </Alert>
         )}
-
-        {newTaskNotification && (
-          <Alert severity="success" sx={{ mb: 3 }} onClose={() => setNewTaskNotification("")}>
-            {newTaskNotification}
-          </Alert>
-        )}
-
-        {/* Real-time status indicator */}
-        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ 
-            width: 8, 
-            height: 8, 
-            borderRadius: '50%', 
-            bgcolor: realtimeEnabled ? 'success.main' : 'grey.400' 
-          }} />
-          <Typography variant="caption" color="text.secondary">
-            {realtimeEnabled ? 'Real-time updates enabled' : 'Real-time updates disabled'}
-          </Typography>
-        </Box>
 
         <Grid container spacing={4}>
           {/* Quick Actions */}

@@ -8,7 +8,7 @@ const InstallSlack = () => {
     // Build the install URL with proper scopes for slash commands and bot
     const url = new URL('https://slack.com/oauth/v2/authorize');
     url.searchParams.append('client_id', process.env.NEXT_PUBLIC_SLACK_CLIENT_ID);
-    url.searchParams.append('scope', 'commands,chat:write,users:read,team:read,users:read.email,mpim:write,im:write');
+    url.searchParams.append('scope', 'commands,chat:write,users:read,team:read,users:read.email,mpim:write,im:write,app_mentions:read');
     url.searchParams.append('redirect_uri', `${process.env.NEXT_PUBLIC_BASE_URL}/api/slack/oauth/callback`);
     url.searchParams.append('state', 'install_from_button'); // Optional state parameter
     
@@ -92,7 +92,15 @@ const InstallSlack = () => {
         <div style={{ padding: '24px', backgroundColor: '#f8f9fa', borderRadius: '12px' }}>
           <h3 style={{ color: '#1a1a1a', marginBottom: '12px', fontSize: '18px' }}>✨ Slash Commands</h3>
           <p style={{ color: '#666', lineHeight: '1.5' }}>
-            Use <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/create-task</code> and <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/link-account</code> directly in Slack
+            <strong>Task Management:</strong><br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/create-task</code> - Create a new task<br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/tasks</code> or <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/list-tasks</code> - Show all your tasks<br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/overdue</code> or <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/overdue-tasks</code> - Show overdue tasks<br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/priority</code> or <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/priority-tasks</code> - Show high priority tasks<br/><br/>
+            <strong>Account:</strong><br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/link-account</code> - Link your Slack account<br/><br/>
+            <strong>Help:</strong><br/>
+            • <code style={{ backgroundColor: '#e9ecef', padding: '2px 6px', borderRadius: '4px' }}>/help</code> - Show available commands
           </p>
         </div>
         

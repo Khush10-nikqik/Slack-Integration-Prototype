@@ -33,9 +33,9 @@ export default async function handler(req, res) {
         if (command === "/create-task") {
             // Find user and workspace from Slack user ID
             await connectDB();
-            
+
             // Find user by Slack user ID
-            const user = await User.findOne({ slackUserId: user_id });
+            const user = await User.findOne({ slackUserId: user_id,   slackWorkspaceId: team_id });
             if (!user) {
                 return res.json({
                     text: "❌ Your Slack account is not linked to our system. Please contact your administrator.",
@@ -69,14 +69,14 @@ export default async function handler(req, res) {
         // Handle link-account command
         if (command === "/link-account") {
             await connectDB();
-            
+
             console.log("🔍 Looking for workspace with team_id:", team_id);
-            
+
             // Find workspace by Slack team ID
-            const workspace = await Workspace.findOne({ 
-                "slack.slackWorkspaceId": team_id 
+            const workspace = await Workspace.findOne({
+                "slack.slackWorkspaceId": team_id
             });
-            
+
             console.log("📋 Workspace found:", workspace ? "YES" : "NO");
             if (workspace) {
                 console.log("📋 Workspace details:", {
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
                     slackWorkspaceId: w.slack?.slackWorkspaceId
                 })));
             }
-            
+
             if (!workspace || !workspace.slack?.isConnected) {
                 return res.json({
                     text: "❌ This workspace is not connected to Slack. Please connect Slack first.",
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
             console.log("✅ Found user email:", slackUser.profile.email);
 
             // Implement link-user logic directly
-            const user = await User.findOne({ 
+            const user = await User.findOne({
                 email: slackUser.profile.email
             }).populate('workspaceId');
 
@@ -138,8 +138,10 @@ export default async function handler(req, res) {
             // Link or update the Slack user ID
             await User.findByIdAndUpdate(user._id, {
                 slackUserId: user_id,
+                slackWorkspaceId: team_id,
                 slackEmail: slackUser.profile.email
             });
+
 
             console.log("✅ User linked to Slack:", {
                 userId: user._id,
@@ -153,17 +155,167 @@ export default async function handler(req, res) {
             });
         }
 
-        // Handle other commands (we can add more later)
-        if (command === "/tasks") {
+        // Handle list tasks command
+        if (command === "/tasks" || command === "/list-tasks") {
+            await connectDB();
+            
+            // Find user and workspace
+            const user = await User.findOne({ slackUserId: user_id, slackWorkspaceId: team_id });
+            if (!user) {
+                return res.json({
+                    text: "❌ Your Slack account is not linked. Use `/link-account` first.",
+                    response_type: "ephemeral"
+                });
+            }
+
+            const workspace = await Workspace.findById(user.workspaceId);
+            if (!workspace || !workspace.slack?.isConnected) {
+                return res.json({
+                    text: "❌ Workspace not connected to Slack.",
+                    response_type: "ephemeral"
+                });
+            }
+
+            // Get tasks
+            const { listTasks } = await import("../../../lib/task-handlers.js");
+            const result = await listTasks({
+                userId: user._id,
+                tenantId: user.tenantId,
+                workspaceId: user.workspaceId
+            });
+
+            if (result.error) {
+                return res.json({
+                    text: `❌ Error: ${result.error}`,
+                    response_type: "ephemeral"
+                });
+            }
+
+            if (!result.tasks || result.tasks.length === 0) {
+                return res.json({
+                    text: "📋 You have no tasks assigned.",
+                    response_type: "ephemeral"
+                });
+            }
+
+            // Format tasks for display
+            const taskList = result.tasks.map(task => 
+                `• ${task.title} (${task.assigneeName}) - ${task.priority} priority`
+            ).join('\n');
+
             return res.json({
-                text: "📋 Task commands coming soon! For now, use `/create-task` to create a new task.",
+                text: `📋 Your tasks (${result.tasks.length} total):\n${taskList}`,
+                response_type: "ephemeral"
+            });
+        }
+
+        // Handle overdue tasks command
+        if (command === "/overdue" || command === "/overdue-tasks") {
+            await connectDB();
+            
+            const user = await User.findOne({ slackUserId: user_id, slackWorkspaceId: team_id });
+            if (!user) {
+                return res.json({
+                    text: "❌ Your Slack account is not linked. Use `/link-account` first.",
+                    response_type: "ephemeral"
+                });
+            }
+
+            const { getOverdueTasks } = await import("../../../lib/task-handlers.js");
+            const result = await getOverdueTasks({
+                userId: user._id,
+                tenantId: user.tenantId,
+                workspaceId: user.workspaceId
+            });
+
+            if (result.error) {
+                return res.json({
+                    text: `❌ Error: ${result.error}`,
+                    response_type: "ephemeral"
+                });
+            }
+
+            if (!result.tasks || result.tasks.length === 0) {
+                return res.json({
+                    text: "✅ You have no overdue tasks! 🎉",
+                    response_type: "ephemeral"
+                });
+            }
+
+            const overdueList = result.tasks.map(task => 
+                `• ${task.title} (${task.assigneeName}) - Due: ${task.dueDate}`
+            ).join('\n');
+
+            return res.json({
+                text: `⚠️ Overdue tasks (${result.tasks.length} total):\n${overdueList}`,
+                response_type: "ephemeral"
+            });
+        }
+
+        // Handle priority tasks command
+        if (command === "/priority" || command === "/priority-tasks") {
+            await connectDB();
+            
+            const user = await User.findOne({ slackUserId: user_id, slackWorkspaceId: team_id });
+            if (!user) {
+                return res.json({
+                    text: "❌ Your Slack account is not linked. Use `/link-account` first.",
+                    response_type: "ephemeral"
+                });
+            }
+
+            const { getTasksByPriority } = await import("../../../lib/task-handlers.js");
+            const result = await getTasksByPriority({
+                userId: user._id,
+                tenantId: user.tenantId,
+                workspaceId: user.workspaceId,
+                priority: "high"
+            });
+
+            if (result.error) {
+                return res.json({
+                    text: `❌ Error: ${result.error}`,
+                    response_type: "ephemeral"
+                });
+            }
+
+            if (!result.tasks || result.tasks.length === 0) {
+                return res.json({
+                    text: "✅ You have no high priority tasks! 🎉",
+                    response_type: "ephemeral"
+                });
+            }
+
+            const priorityList = result.tasks.map(task => 
+                `• ${task.title} (${task.assigneeName}) - ${task.status}`
+            ).join('\n');
+
+            return res.json({
+                text: `🔥 High priority tasks (${result.tasks.length} total):\n${priorityList}`,
+                response_type: "ephemeral"
+            });
+        }
+
+        // Handle help command
+        if (command === "/help") {
+            return res.json({
+                text: `*Task Assistant Commands:*\n\n` +
+                    `*Task Management:*\n` +
+                    `• /create-task - Create a new task\n` +
+                    `• /tasks or /list-tasks - Show all your tasks\n` +
+                    `• /overdue or /overdue-tasks - Show overdue tasks\n` +
+                    `• /priority or /priority-tasks - Show high priority tasks\n\n` +
+                    `*Account:*\n` +
+                    `• /link-account - Link your Slack account\n\n` +
+                    `*Help:*\n` +
+                    `• /help - Show this help message`,
                 response_type: "ephemeral"
             });
         }
 
         // Unknown command
         return res.json({
-            text: `❌ Unknown command: ${command}. Available commands: /create-task`,
+            text: `❌ Unknown command: ${command}\n\nAvailable commands: /create-task, /tasks, /overdue, /priority, /link-account, /help`,
             response_type: "ephemeral"
         });
 

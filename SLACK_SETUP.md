@@ -5,7 +5,6 @@ This guide will help you set up the complete Slack integration for creating task
 ## 🚀 Features Implemented
 
 - ✅ **Conversational Task Creation**: Step-by-step guided task creation in Slack
-- ✅ **Real-time Dashboard Updates**: Tasks appear instantly on the dashboard when created from Slack
 - ✅ **Interactive Components**: Buttons, dropdowns, and rich messages in Slack
 - ✅ **User Validation**: Only workspace members can be assigned tasks
 - ✅ **Slack App Home**: Personal dashboard showing user's tasks and quick actions
@@ -168,15 +167,7 @@ Copy the ngrok URL and update:
 3. The dashboard should automatically refresh with the new task
 4. You should see a success notification
 
-## 🔄 Real-time Updates
-
-The system uses Server-Sent Events (SSE) for real-time updates:
-
-- **Connection**: Dashboard connects to `/api/tasks/realtime`
-- **Broadcast**: When tasks are created, updates are broadcast to all users in the workspace
-- **Auto-refresh**: Dashboard automatically reloads tasks when new ones are created
-
-## 📱 User Experience Flow
+##  User Experience Flow
 
 ### Creating a Task from Slack
 
@@ -239,10 +230,9 @@ Bot: 🎉 Task #1234 created successfully!
 
 ### Dashboard Experience
 
-1. **Real-time indicator**: Green dot shows real-time updates are active
-2. **Auto-refresh**: Tasks appear instantly when created from Slack
-3. **Notifications**: Success message shows new task details
-4. **Persistent connection**: Maintains connection for continuous updates
+1. **Manual Refresh**: Refresh the page to see new tasks created from Slack
+2. **Notifications**: Success message shows new task details
+3. **Task Management**: Full CRUD operations available
 
 ## 🛠️ Troubleshooting
 
@@ -260,10 +250,9 @@ Bot: 🎉 Task #1234 created successfully!
    - Ensure Slack OAuth is completed
    - Check workspace has Slack integration enabled
 
-4. **Real-time updates not working**
-   - Check browser console for SSE connection errors
-   - Ensure firewall allows EventSource connections
-   - Verify URL is accessible (no mixed content issues)
+4. **Dashboard not showing new tasks**
+   - Refresh the page manually to see new tasks
+   - Check that tasks are being created successfully in Slack
 
 ### Debug Mode
 
@@ -301,16 +290,11 @@ Replace ngrok URLs with your production domain:
 
 - `POST /api/slack/commands` - Handle slash commands
 - `POST /api/slack/interactive` - Handle button interactions
-- `POST /api/slack/home` - App home tab
 - `POST /api/slack/link-user` - Link user accounts
-
-### Real-time Endpoints
-
-- `GET /api/tasks/realtime` - SSE connection for dashboard updates
 
 ### Existing Endpoints
 
-- `POST /api/tasks/create` - Create task (enhanced with real-time)
+- `POST /api/tasks/create` - Create task
 - `POST /api/tasks/list` - List tasks
 - `PUT /api/tasks/update` - Update tasks
 
@@ -318,8 +302,7 @@ Replace ngrok URLs with your production domain:
 
 You now have a fully functional Slack integration that allows users to:
 - Create tasks through conversational Slack interface
-- See real-time updates on their dashboard
 - Receive notifications when tasks are assigned
-- Manage tasks through the Slack app home
+- Manage tasks through the web dashboard
 
 The system is scalable, secure, and provides an excellent user experience!
