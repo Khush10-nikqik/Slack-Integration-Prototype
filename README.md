@@ -1,6 +1,6 @@
 # Slack Integration - Task Management System
 
-A comprehensive Next.js application that integrates with Slack for seamless task management. Create, manage, and track tasks directly from your Slack workspace.
+A comprehensive Next.js application that integrates with Slack and Microsoft Teams for seamless task management. Create, manage, and track tasks directly from your preferred collaboration platform.
 
 ## 🚀 Features
 
@@ -12,6 +12,14 @@ A comprehensive Next.js application that integrates with Slack for seamless task
 - ✅ **Slack Bot Assistant**: AI-powered assistant for natural language task management
 - ✅ **Automatic Notifications**: Assignees receive Slack DMs when tasks are assigned
 
+### Teams Integration
+- ✅ **Adaptive Cards**: Rich, interactive task creation forms in Teams
+- ✅ **Bot Framework Integration**: Native Teams bot experience
+- ✅ **Task Management**: Create, view, and manage tasks through Teams conversations
+- ✅ **User Authentication**: Secure Microsoft identity integration
+- ✅ **Real-time Updates**: Instant task notifications and status updates
+- ✅ **Multi-tenant Support**: Support for multiple Teams organizations
+
 ### Web Dashboard
 - ✅ **Modern UI**: Built with Next.js, Material-UI, and React
 - ✅ **Task Management**: Create, update, and manage tasks through the web interface
@@ -22,8 +30,10 @@ A comprehensive Next.js application that integrates with Slack for seamless task
 - **Node.js** (v16 or higher)
 - **npm** or **yarn**
 - **MongoDB** database
-- **Slack Workspace** with admin access
+- **Slack Workspace** with admin access (for Slack integration)
+- **Microsoft Teams** with admin access (for Teams integration)
 - **Ngrok** (for local development) or deployed server
+- **Azure Bot Service** (for Teams production deployment)
 
 ## 🔧 Environment Variables
 
@@ -37,6 +47,10 @@ MONGODB_URI=mongodb://localhost:27017/slack-integration
 NEXT_PUBLIC_SLACK_CLIENT_ID=your_slack_client_id_here
 SLACK_CLIENT_SECRET=your_slack_client_secret_here
 SLACK_SIGNING_SECRET=your_slack_signing_secret_here
+
+# Teams Bot Configuration
+MICROSOFT_APP_ID=your_microsoft_app_id_here
+MICROSOFT_APP_PASSWORD=your_microsoft_app_password_here
 
 # Application URLs (update for your deployment)
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
@@ -138,7 +152,54 @@ Usage Hint: Get help with commands
 3. Authorize the permissions
 4. Copy the **Bot User OAuth Token** (starts with `xoxb-`)
 
-## 🛠️ Installation & Setup
+## � Teams Bot Setup
+
+### 1. Create Azure Bot Resource
+
+1. Go to [Azure Portal](https://portal.azure.com)
+2. Click "Create a resource" → "AI + Machine Learning" → "Azure Bot"
+3. Fill in the details:
+   - **Bot handle**: Unique name for your bot (e.g., "TaskManagerBot")
+   - **Subscription**: Choose your Azure subscription
+   - **Resource group**: Create new or use existing
+   - **Pricing tier**: F0 (free) for development, S1 for production
+   - **Type of App**: Multi Tenant
+   - **Microsoft App ID**: Create new Microsoft App ID
+4. Click "Review + create" then "Create"
+
+### 2. Configure Bot Authentication
+
+1. After deployment, go to your bot resource
+2. Go to "Configuration" blade
+3. Copy the **Microsoft App ID** and **Microsoft App Password**
+4. Add these to your `.env.local` file
+
+### 3. Set Up Teams Channel
+
+1. In your bot resource, go to "Channels" blade
+2. Click "Microsoft Teams" icon
+3. Click "Save" to add Teams as a channel
+4. Note the **Messaging endpoint** URL (will be used later)
+
+### 4. Configure Bot Permissions
+
+1. Go to "Configuration" → "Permissions"
+2. Add the following API permissions:
+   - **User.Read** - Read user profile
+   - **User.Read.All** - Read all users' profiles
+   - **Chat.ReadWrite** - Read and write chats
+   - **Team.ReadBasic.All** - Read basic team info
+   - **Channel.ReadBasic.All** - Read basic channel info
+
+### 5. Test in Teams
+
+1. Install your bot in Teams:
+   - Go to [Teams Admin Center](https://admin.teams.microsoft.com)
+   - Navigate to "Apps" → "Setup policies"
+   - Add your custom app to the policy
+2. Or test directly using Bot Framework Emulator for development
+
+## �️ Installation & Setup
 
 ### 1. Clone and Install Dependencies
 
@@ -205,6 +266,34 @@ Copy the ngrok URL and update:
 - Send direct messages to the bot
 - Use natural language to create and manage tasks
 
+### Teams Integration Usage
+
+#### Install Bot in Teams
+1. Add the Task Manager bot to your Teams workspace
+2. Start a conversation with the bot in any channel or direct message
+
+#### Create Tasks
+1. Message the bot: "Create a new task"
+2. The bot will respond with an Adaptive Card form
+3. Fill in the task details:
+   - Task title
+   - Description
+   - Priority level
+   - Due date
+   - Assignee (from team members)
+4. Click "Submit" to create the task
+
+#### View and Manage Tasks
+- Type "Show my tasks" to see your assigned tasks
+- Type "Show team tasks" to see all team tasks
+- Type "Show overdue tasks" to see overdue items
+- Click on task cards to view details and update status
+
+#### Interactive Features
+- **Adaptive Cards**: Rich, interactive forms for task creation
+- **Real-time Updates**: Instant notifications when tasks are assigned or updated
+- **Task Actions**: Update task status, add comments, reassign tasks directly from Teams
+
 ### For Administrators
 
 #### Install Slack App
@@ -212,10 +301,17 @@ Copy the ngrok URL and update:
 2. Click "Add to Slack"
 3. Choose your workspace and authorize
 
+#### Configure Teams Bot
+1. Ensure Azure Bot is properly configured with correct messaging endpoint
+2. Update the messaging endpoint in Azure Portal to: `https://your-app.ngrok.io/api/teams/messages`
+3. Test bot functionality in Teams Admin Center
+4. Deploy bot to Teams App Catalog for organization-wide access
+
 #### Manage Workspaces
 - Access the dashboard to view all workspaces
 - Configure notification settings
 - Monitor task creation and updates
+- Manage both Slack and Teams integrations from unified dashboard
 
 ## 🏗️ Project Structure
 
@@ -225,11 +321,13 @@ slack-integrate/
 │   ├── AddUsersToWorkspace.js
 │   ├── Navigation.js
 │   ├── NotificationSettings.js
-│   └── SlackConnectButton.js
+│   ├── SlackConnectButton.js
+│   └── TeamsConnectButton.js
 ├── lib/                    # Utility libraries
 │   ├── models/             # Database models
 │   │   ├── task.js
 │   │   ├── tenant.js
+│   │   ├── teams-installation.js
 │   │   ├── user.js
 │   │   └── workspace.js
 │   ├── db.js               # Database connection
@@ -241,6 +339,9 @@ slack-integrate/
 │   ├── slack-conversation.js
 │   ├── slack-response-formatter.js
 │   ├── slack-validator.js
+│   ├── teams.js           # Teams API functions
+│   ├── teams-bot.js       # Teams bot handler
+│   ├── adaptive-cards.js  # Adaptive Card templates
 │   └── task-handlers.js   # Task management logic
 ├── pages/                  # Next.js pages
 │   ├── api/               # API routes
@@ -249,6 +350,9 @@ slack-integrate/
 │   │   │   ├── oauth/
 │   │   │   │   └── callback.js
 │   │   │   └── link-user.js
+│   │   ├── teams/         # Teams integration endpoints
+│   │   │   ├── messages.js
+│   │   │   └── install.js
 │   │   ├── reports/
 │   │   ├── scheduler/
 │   │   └── tasks/
@@ -257,7 +361,8 @@ slack-integrate/
 │   ├── _app.js
 │   ├── _document.js
 │   ├── index.js
-│   └── install-slack.js
+│   ├── install-slack.js
+│   └── install-teams.js
 ├── public/                 # Static assets
 ├── styles/                 # CSS styles
 └── .env.local             # Environment variables (not in git)
@@ -270,6 +375,11 @@ slack-integrate/
 - `POST /api/slack/oauth/callback` - OAuth callback
 - `POST /api/slack/link-user` - Link user accounts
 - `POST /api/slack/interactive` - Handle interactive components
+
+### Teams Integration
+- `POST /api/teams/messages` - Handle Teams bot messages
+- `POST /api/teams/install` - Teams installation endpoint
+- `GET /api/teams/auth` - Teams authentication flow
 
 ### Task Management
 - `POST /api/tasks/create` - Create new task
@@ -366,6 +476,10 @@ NEXT_PUBLIC_SLACK_CLIENT_ID=your_slack_client_id
 SLACK_CLIENT_SECRET=your_slack_client_secret
 SLACK_SIGNING_SECRET=your_slack_signing_secret
 
+# Teams Bot (same as development)
+MICROSOFT_APP_ID=your_microsoft_app_id
+MICROSOFT_APP_PASSWORD=your_microsoft_app_password
+
 # Security
 ENCRYPTION_KEY=your_production_encryption_key
 ```
@@ -376,14 +490,19 @@ ENCRYPTION_KEY=your_production_encryption_key
    - Replace ngrok URLs with your production domain
    - Update all command, event, and interactive URLs
 
-2. **Deploy Application**
+2. **Update Teams Bot Configuration**
+   - Update messaging endpoint in Azure Portal to production URL
+   - Ensure all API permissions are properly configured
+
+3. **Deploy Application**
    ```bash
    npm run build
    npm start
    ```
 
-3. **Verify Integration**
-   - Test all slash commands
+4. **Verify Integration**
+   - Test all Slack slash commands
+   - Test Teams bot functionality
    - Verify real-time updates
    - Check notifications
 
@@ -407,6 +526,28 @@ ENCRYPTION_KEY=your_production_encryption_key
    - Refresh the page manually to see new tasks
    - Check that tasks are being created successfully in Slack
 
+### Teams Integration Issues
+
+1. **"Authorization has been denied for this request"**
+   - Check `MICROSOFT_APP_ID` and `MICROSOFT_APP_PASSWORD` in environment variables
+   - Ensure Bot Framework is properly configured in Azure
+   - Verify messaging endpoint URL is correct and accessible
+
+2. **"Bot not responding in Teams"**
+   - Check that bot is installed in Teams workspace
+   - Verify messaging endpoint is reachable
+   - Check Azure Bot Service logs for errors
+
+3. **"Adaptive Cards not displaying"**
+   - Ensure Adaptive Card JSON is properly formatted
+   - Check Teams client version supports card features
+   - Verify bot has correct permissions to send cards
+
+4. **"User authentication failing"**
+   - Check Microsoft Graph API permissions
+   - Ensure tenant ID is correct for multi-tenant setup
+   - Verify OAuth flow is properly configured
+
 ### Debug Mode
 
 Enable debug logging by setting:
@@ -420,6 +561,7 @@ DEBUG=slack:*
 - [SLACK_SETUP.md](./SLACK_SETUP.md) - Comprehensive Slack integration guide
 - [SLACK_ASSISTANT_SETUP.md](./SLACK_ASSISTANT_SETUP.md) - AI assistant setup
 - [NOTIFICATION_SETUP.md](./NOTIFICATION_SETUP.md) - Notification configuration
+- [TEAMS_SETUP.md](./TEAMS_SETUP.md) - Comprehensive Teams integration guide
 
 ## 🤝 Contributing
 

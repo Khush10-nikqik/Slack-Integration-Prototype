@@ -6,6 +6,7 @@ import Task from "../../../lib/models/task";
 import { sendSlackDM } from "../../../lib/slack";
 import { generateSlackMessage } from "../../../lib/groq";
 import { broadcastTaskUpdate } from "./realtime";
+import NotificationService from "../../../lib/notification-service";
 
 
 export default async function handler(req, res) {
@@ -247,6 +248,35 @@ export default async function handler(req, res) {
             }
         } catch (err) {
             console.error("Slack notification failed:", err.message);
+        }
+
+        // 🚀 Teams notification for task creation
+        try {
+            console.log("🔔 Sending Teams notifications for task creation...");
+            
+            const taskData = {
+                taskId: task.taskId,
+                title: task.title,
+                description: task.description,
+                status: task.status,
+                priority: task.priority,
+                dueDate: task.dueDate,
+                assigneeName: assigneeExists.name,
+                assignedByName: assignerExists.name
+            };
+            
+            // Send to linked Teams channels
+            const teamsResult = await NotificationService.notifyTaskCreated(taskData, workspaceId);
+            console.log("📊 Teams notification result:", teamsResult);
+            
+            // Send direct message to assignee
+            if (assigneeExists.email) {
+                const directResult = await NotificationService.notifyTaskCreatedDirect(taskData, workspaceId, assigneeExists.email);
+                console.log("📊 Teams direct message result:", directResult);
+            }
+            
+        } catch (err) {
+            console.error("❌ Teams notification failed:", err.message);
         }
 
         return res.status(201).json({

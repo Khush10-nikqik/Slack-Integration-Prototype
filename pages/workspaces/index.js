@@ -20,6 +20,8 @@ import {
 } from "@mui/material";
 import { Workspaces, Add, CheckCircle, PersonAdd } from "@mui/icons-material";
 import SlackConnectButton from "../../components/SlackConnectButton";
+import TeamsConnectButton from "../../components/TeamsConnectButton";
+import TeamsChannelLinker from "../../components/TeamsChannelLinker";
 import AddUsersToWorkspace from "../../components/AddUsersToWorkspace";
 
 export default function WorkspaceSelector() {
@@ -248,6 +250,17 @@ export default function WorkspaceSelector() {
                                 workspaceId={selectedWorkspaceId}
                                 isConnected={workspaces.find(w => w.id === selectedWorkspaceId)?.slack?.isConnected}
                                 slackWorkspaceName={workspaces.find(w => w.id === selectedWorkspaceId)?.slack?.slackWorkspaceName}
+                              />
+                            </Box>
+                            <Box sx={{ mt: 2 }}>
+                              <TeamsConnectButton 
+                                workspaceId={selectedWorkspaceId}
+                              />
+                            </Box>
+                            <Box sx={{ mt: 2 }}>
+                              <TeamsChannelLinker
+                                tenantId={tenantId}
+                                workspaceId={selectedWorkspaceId}
                               />
                             </Box>
                             <Box sx={{ mt: 2 }}>

@@ -16,6 +16,7 @@
     "@mui/x-date-pickers": "^8.27.0",
     "axios": "^1.13.4",
     "bcryptjs": "^3.0.3",
+    "botbuilder": "^4.23.3",
     "dayjs": "^1.11.19",
     "groq": "^5.7.0",
     "mongodb": "^7.0.0",
@@ -23,6 +24,7 @@
     "next": "16.1.6",
     "node-cron": "^4.2.1",
     "node-fetch": "^3.3.2",
+    "raw-body": "^3.0.2",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

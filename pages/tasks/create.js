@@ -21,6 +21,10 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+
+// Extend dayjs with UTC plugin
+dayjs.extend(utc);
 
 export default function CreateTask() {
   const [tenantId, setTenantId] = useState("");

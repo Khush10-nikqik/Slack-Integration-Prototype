@@ -76,6 +76,17 @@ export default function UserDashboard() {
     const storedWorkspaceId = window.sessionStorage.getItem("workspaceId");
     const storedUserId = window.sessionStorage.getItem("userId");
     const storedUserName = window.sessionStorage.getItem("userName");
+    
+    // Use the full tenant ID from Teams tasks, not the truncated one
+    const teamsTenantId = storedTenantId && storedTenantId.length > 8 ? 
+      storedTenantId : 
+      window.sessionStorage.getItem("teamsTenantId");
+    
+    console.log("🔍 Dashboard session check:");
+    console.log("  - Stored tenantId:", storedTenantId);
+    console.log("  - Stored workspaceId:", storedWorkspaceId);
+    console.log("  - Teams tenant ID:", teamsTenantId);
+    console.log("  - Using teamsTenantId for task lookup:", teamsTenantId || storedTenantId);
 
     if (!storedTenantId || !storedUserId) {
       router.replace("/signin");

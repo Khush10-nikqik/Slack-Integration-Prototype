@@ -1,23 +1,67 @@
+/**
+ * Slack Commands API Endpoint
+ * 
+ * This API endpoint handles all Slack slash commands for the application.
+ * It processes incoming command requests, verifies their authenticity,
+ * and routes them to appropriate handlers based on the command type.
+ * 
+ * Supported Commands:
+ * - /create-task [text] - Creates a new task (with optional natural language)
+ * 
+ * Features:
+ * - Request signature verification for security
+ * - Natural language processing for task creation
+ * - User and workspace validation
+ * - Step-by-step and AI-powered task creation
+ * - Comprehensive error handling and logging
+ * 
+ * Security:
+ * - All requests are verified using Slack's signature protocol
+ * - User permissions are validated before processing
+ * - Database connections are properly managed
+ */
+
 import { connectDB } from "../../../lib/db";
 import Workspace from "../../../lib/models/workspace";
 import User from "../../../lib/models/user";
-import { startTaskCreation } from "../../../lib/slack-conversation";
+import { startTaskCreation, startNaturalLanguageTaskCreation } from "../../../lib/slack-conversation";
 import { verifySlackRequest } from "../../../lib/slack-validator";
 import { getSlackUserInfo } from "../../../lib/slack";
+import { extractTaskFromText } from "../../../lib/groq";
 
+/**
+ * Main handler for Slack slash commands
+ * 
+ * This function processes incoming Slack command requests and routes them
+ * to the appropriate handlers based on the command type.
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Parsed Slack command payload
+ * @param {string} req.body.command - The slash command that was invoked
+ * @param {string} req.body.text - Text following the command
+ * @param {string} req.body.user_id - Slack user ID of the command invoker
+ * @param {string} req.body.user_name - Slack username of the command invoker
+ * @param {string} req.body.channel_id - Slack channel ID where command was used
+ * @param {string} req.body.team_id - Slack workspace/team ID
+ * @param {string} req.body.response_url - URL for sending delayed responses
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>} Sends JSON response to Slack
+ */
 export default async function handler(req, res) {
     if (req.method !== "POST") {
         return res.status(405).json({ error: "Method not allowed" });
     }
 
     try {
-        // Verify Slack request signature
+        // Verify Slack request signature for security
+        // This ensures the request is genuinely from Slack
         const isValid = await verifySlackRequest(req);
         if (!isValid) {
             console.error("❌ Invalid Slack request signature");
             return res.status(401).json({ error: "Unauthorized" });
         }
 
+        // Extract command information from request payload
         const { command, text, user_id, user_name, channel_id, team_id, response_url } = req.body;
 
         console.log("🔍 Slack command received:", {
@@ -29,12 +73,14 @@ export default async function handler(req, res) {
             team_id
         });
 
-        // Handle different commands
+        // Route to appropriate command handler
+        // Currently supports /create-task command
         if (command === "/create-task") {
             // Find user and workspace from Slack user ID
             await connectDB();
 
-            // Find user by Slack user ID
+            // Find user by Slack user ID and workspace ID
+            // This ensures the user has linked their Slack account
             const user = await User.findOne({ slackUserId: user_id,   slackWorkspaceId: team_id });
             if (!user) {
                 return res.json({
@@ -43,7 +89,7 @@ export default async function handler(req, res) {
                 });
             }
 
-            // Find workspace
+            // Validate workspace has Slack integration enabled
             const workspace = await Workspace.findById(user.workspaceId);
             if (!workspace || !workspace.slack?.isConnected) {
                 return res.json({
@@ -52,18 +98,63 @@ export default async function handler(req, res) {
                 });
             }
 
-            // Start task creation conversation
-            const response = await startTaskCreation({
-                userId: user._id,
-                userName: user.name,
-                slackUserId: user_id,
-                workspaceId: user.workspaceId,
-                tenantId: user.tenantId,
-                channelId: channel_id,
-                responseUrl: response_url
-            });
+            // Check if user provided natural language text after the command
+            // If yes, use AI to extract task information
+            // If no, start step-by-step guided creation
+            if (text && text.trim() !== '') {
+                console.log("🤖 Processing natural language task creation:", text);
+                
+                try {
+                    // Use Groq AI to extract structured task data from natural language
+                    // This converts plain text into structured task information
+                    const extractedTaskData = await extractTaskFromText(text);
+                    console.log("📋 Extracted task data:", extractedTaskData);
 
-            return res.json(response);
+                    // Validate AI extraction was successful
+                    if (!extractedTaskData) {
+                        return res.json({
+                            text: "❓ I couldn't extract task information from your message. Please try again with more details like 'Create a high priority task to fix the login bug by tomorrow'.",
+                            response_type: "ephemeral"
+                        });
+                    }
+
+                    // Start natural language task creation with pre-filled data
+                    // This allows users to review and edit AI-extracted information
+                    const response = await startNaturalLanguageTaskCreation({
+                        userId: user._id,
+                        userName: user.name,
+                        slackUserId: user_id,
+                        workspaceId: user.workspaceId,
+                        tenantId: user.tenantId,
+                        channelId: channel_id,
+                        responseUrl: response_url,
+                        extractedData: extractedTaskData,
+                        originalText: text
+                    });
+
+                    return res.json(response);
+                } catch (error) {
+                    console.error("❌ Error processing natural language task creation:", error);
+                    return res.json({
+                        text: "❌ Sorry, I had trouble processing your request. Please try a simpler format or use `/create-task` without text for step-by-step creation.",
+                        response_type: "ephemeral"
+                    });
+                }
+            } else {
+                // Start regular step-by-step task creation conversation
+                // This guides users through each field with interactive forms
+                const response = await startTaskCreation({
+                    userId: user._id,
+                    userName: user.name,
+                    slackUserId: user_id,
+                    workspaceId: user.workspaceId,
+                    tenantId: user.tenantId,
+                    channelId: channel_id,
+                    responseUrl: response_url
+                });
+
+                return res.json(response);
+            }
         }
 
         // Handle link-account command
@@ -302,6 +393,11 @@ export default async function handler(req, res) {
                 text: `*Task Assistant Commands:*\n\n` +
                     `*Task Management:*\n` +
                     `• /create-task - Create a new task\n` +
+                    `• /create-task [natural language] - Create task from natural language\n` +
+                    `  Examples:\n` +
+                    `  • /create-task Fix login bug, high priority, due tomorrow\n` +
+                    `  • /create-task Update docs, medium priority, assign to john\n` +
+                    `  • /create-task Critical: Implement user auth by next week\n` +
                     `• /tasks or /list-tasks - Show all your tasks\n` +
                     `• /overdue or /overdue-tasks - Show overdue tasks\n` +
                     `• /priority or /priority-tasks - Show high priority tasks\n\n` +
